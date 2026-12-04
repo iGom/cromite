@@ -699,9 +699,9 @@ diff --git a/chrome/browser/about_flags.cc b/chrome/browser/about_flags.cc
  namespace about_flags {
  
  namespace {
-@@ -5108,6 +5112,10 @@ const FeatureEntry::FeatureVariation kToolbarGlowUpVariations[] = {
-     {"no reload, back, or forward animations",
-      kToolbarGlowUpNoReloadBackForward, nullptr}};
+@@ -5142,6 +5146,10 @@ const FeatureEntry::FeatureVariation kMenuSimplificationVariations[] = {
+     {"glic section above save", kMenuSimplificationGlicSearchAboveSaveAndPrint,
+      nullptr}};
  
 +#define FEATURE_PARAM_SECTION
 +#include "cromite_flags/chrome_browser_about_flags_cc.inc"
@@ -710,7 +710,7 @@ diff --git a/chrome/browser/about_flags.cc b/chrome/browser/about_flags.cc
  #if !BUILDFLAG(IS_ANDROID)
  const FeatureEntry::FeatureParam kDictationEvalModeParam[] = {
      {"eval_mode", "true"}};
-@@ -5329,6 +5337,9 @@ constexpr char kEnterpriseIsolatedModeInternalName[] =
+@@ -5363,6 +5371,9 @@ constexpr char kEnterpriseIsolatedModeInternalName[] =
  const FeatureEntry kFeatureEntries[] = {
  // Include generated flags for flag unexpiry; see //docs/flag_expiry.md and
  // //tools/flags/generate_unexpire_flags.py.

@@ -1,2 +1,5 @@
 *.zip binary
 *.pdf binary
+
+# Keep unified diffs and Git binary patch payloads byte-exact on Windows.
+*.patch -text

@@ -293,10 +293,10 @@ diff --git a/chrome/browser/prefs/chrome_pref_service_factory.cc b/chrome/browse
  #include "components/component_updater/pref_names.h"
  #include "components/policy/core/browser/configuration_policy_pref_store.h"
  #include "components/pref_registry/pref_registry_syncable.h"
-@@ -196,6 +201,12 @@ const auto kTrackedPrefs = std::to_array<prefs::TrackedPreferenceMetadata>({
+@@ -226,6 +231,12 @@ const auto kTrackedPrefs = std::to_array<prefs::TrackedPreferenceMetadata>({
+     {45, "profile.default_content_setting_values.file_system_write_guard",
       EnforcementLevel::ENFORCE_ON_LOAD, PrefTrackingStrategy::ATOMIC,
       ValueType::IMPERSONAL},
- #endif
 +    {100, adblock::common::prefs::kSubscriptionSignatures,
 +     EnforcementLevel::ENFORCE_ON_LOAD, PrefTrackingStrategy::SPLIT,
 +     ValueType::IMPERSONAL},
@@ -549,5 +549,4 @@ diff --git a/chrome/common/BUILD.gn b/chrome/common/BUILD.gn
  
  import("//build/buildflag_header.gni")
  import("//build/config/chrome_build.gni")
-
 --

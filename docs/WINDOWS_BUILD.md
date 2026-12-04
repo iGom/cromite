@@ -1,6 +1,6 @@
 # Building Cromite for Windows x64
 
-This branch targets Chromium `159.0.8154.34` on Windows x64. All 301 Windows-relevant patches have been checked and applied in order against the pinned sources. Compiling and launching the Windows executable still require a native test.
+This branch targets Chromium `159.0.8154.59` on Windows x64. All 301 Windows-relevant patches have been checked and applied in order against the pinned sources. Compiling and launching the Windows executable still require a native test.
 
 ## Install the toolchain
 
@@ -12,7 +12,7 @@ vs_BuildTools.exe --wait --passive --norestart --add Microsoft.VisualStudio.Work
 
 Chromium uses **Windows 11 SDK 10.0.28000.2270** and **Debugging Tools for Windows 10.0.26100.3323 or newer**. A standalone SDK installation can supply both. Check the SDK's **Debugging Tools for Windows** component. Chromium downloads clang-cl and its build tools during source setup.
 
-[Chromium Windows build instructions for this exact tag](https://github.com/chromium/chromium/blob/159.0.8154.34/docs/windows_build_instructions.md)
+[Chromium Windows build instructions for this exact tag](https://github.com/chromium/chromium/blob/159.0.8154.59/docs/windows_build_instructions.md)
 
 ## Fetch the pinned sources
 
@@ -27,7 +27,7 @@ set "GIT_CONFIG_VALUE_0=false"
 set "GIT_CONFIG_KEY_1=core.longpaths"
 set "GIT_CONFIG_VALUE_1=true"
 git clone https://chromium.googlesource.com/chromium/tools/depot_tools.git
-git clone --single-branch --branch windows-159.0.8154.34 https://github.com/iGom/cromite.git
+git clone --single-branch --branch windows-159.0.8154.59 https://github.com/iGom/cromite.git
 set "PATH=C:\src\depot_tools;%PATH%"
 set "DEPOT_TOOLS_WIN_TOOLCHAIN=0"
 if exist "%ProgramFiles(x86)%\Microsoft Visual Studio\18\BuildTools\VC\Auxiliary\Build\vcvarsall.bat" set "vs2026_install=%ProgramFiles(x86)%\Microsoft Visual Studio\18\BuildTools"
@@ -36,7 +36,7 @@ call gclient
 mkdir C:\src\chromium
 cd /d C:\src\chromium
 call gclient config --name=src --custom-var=checkout_pgo_profiles=True https://chromium.googlesource.com/chromium/src.git
-call gclient sync --no-history --revision src@4deb883708d3d25100c5aac2148aafc95dae95ac
+call gclient sync --no-history --revision src@feb46ee808abee961e9321277b70b55697d3f8ad
 ```
 
 The revision is the commit for the Chromium tag. The PGO setting fetches the profiles selected by its DEPS hooks, including the Win64 profile needed by the Cromite GN settings.
