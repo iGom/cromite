@@ -1,0 +1,121 @@
+From: Codex <codex@openai.com>
+Date: Fri, 11 Dec 2026 13:49:33 +0000
+Subject: Omit the navigation source from search URL templates
+
+Based on remove-navigation-source-param.patch by The ungoogled-chromium Authors.
+https://github.com/ungoogled-software/ungoogled-chromium/blob/a0d83e70ad876025e7727266318c9e8d23b98a3b/patches/core/ungoogled-chromium/remove-navigation-source-param.patch
+
+Keep {google:searchSource} as a recognized placeholder with an empty value.
+Cover omnibox and new tab searches and preserve literal parameters on either
+side of the placeholder.
+
+BSD 3-Clause License
+
+Copyright (c) 2015-2026, The ungoogled-chromium Authors
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+License: BSD-3-Clause
+---
+ components/search_engines/template_url.cc          | 21 ++---------------
+ components/search_engines/template_url_unittest.cc | 26 ++++++++++------------
+ 2 files changed, 14 insertions(+), 33 deletions(-)
+
+diff --git a/components/search_engines/template_url.cc b/components/search_engines/template_url.cc
+index 6c6a8c5c054e68d69861710c827c23674785b857..04a0ae861c5ce3df67c5c597287a31bdab7c75df 100644
+--- a/components/search_engines/template_url.cc
++++ b/components/search_engines/template_url.cc
+@@ -1505,26 +1505,9 @@ std::string TemplateURLRef::HandleReplacements(
+         // url.insert(replacement.index, used_www ? "gcx=w&" : "gcx=c&");
+         break;
+ 
+-      case GOOGLE_SEARCH_SOURCE: {
+-        DCHECK(!replacement.is_post_param);
+-        using OEP = ::metrics::OmniboxEventProto;
+-        std::string source_param;
+-        const auto pc = search_terms_args.page_classification;
+-        if (pc == OEP::NTP ||
+-            pc == OEP::INSTANT_NTP_WITH_OMNIBOX_AS_STARTING_FOCUS ||
+-            pc == OEP::SEARCH_RESULT_PAGE_NO_SEARCH_TERM_REPLACEMENT ||
+-            pc == OEP::SEARCH_RESULT_PAGE_DOING_SEARCH_TERM_REPLACEMENT ||
+-            pc == OEP::SEARCH_RESULT_PAGE_ON_CCT ||
+-            pc == OEP::SRP_ZPS_PREFETCH || pc == OEP::OTHER) {
+-          source_param = "chrome.ob";
+-        } else if (pc == OEP::NTP_REALBOX) {
+-          source_param = "chrome.rb";
+-        }
+-        if (!source_param.empty()) {
+-          HandleReplacement("source", source_param, replacement, &url);
+-        }
++      case GOOGLE_SEARCH_SOURCE:
++        // Omit the UI surface that initiated the search.
+         break;
+-      }
+ 
+       case GOOGLE_SEARCH_SOURCE_ID: {
+         DCHECK(!replacement.is_post_param);
+diff --git a/components/search_engines/template_url_unittest.cc b/components/search_engines/template_url_unittest.cc
+index 8b576be7de3007f250db383fd2aca6ecd5283aeb..26aca26425f7fbf23a3397257c36ae0b64de3ddf 100644
+--- a/components/search_engines/template_url_unittest.cc
++++ b/components/search_engines/template_url_unittest.cc
+@@ -582,23 +582,21 @@ TEST_F(TemplateURLTest, URLRefTestEncoding2) {
+ 
+ TEST_F(TemplateURLTest, URLRefTestSearchSource) {
+   TemplateURLData data;
+-  data.SetURL("http://foo/?q={searchTerms}&{google:searchSource}");
++  data.SetURL(
++      "http://foo/?q={searchTerms}&source=custom&{google:searchSource}lang=en");
+   TemplateURL url(data);
+-  EXPECT_TRUE(url.url_ref().IsValid(search_terms_data_));
++  ASSERT_TRUE(url.url_ref().IsValid(search_terms_data_));
+   ASSERT_TRUE(url.url_ref().SupportsReplacement(search_terms_data_));
+ 
+-  TemplateURLRef::SearchTermsArgs args(u"X");
+-  args.page_classification = metrics::OmniboxEventProto::NTP;
+-  GURL result_ntp(url.url_ref().ReplaceSearchTerms(args, search_terms_data_));
+-  EXPECT_EQ("http://foo/?q=X&source=chrome.ob&", result_ntp.spec());
+-
+-  args.page_classification = metrics::OmniboxEventProto::NTP_REALBOX;
+-  GURL result_rb(url.url_ref().ReplaceSearchTerms(args, search_terms_data_));
+-  EXPECT_EQ("http://foo/?q=X&source=chrome.rb&", result_rb.spec());
+-
+-  args.page_classification = metrics::OmniboxEventProto::ANDROID_HUB;
+-  GURL result_other(url.url_ref().ReplaceSearchTerms(args, search_terms_data_));
+-  EXPECT_EQ("http://foo/?q=X&", result_other.spec());
++  using OEP = metrics::OmniboxEventProto;
++  for (const auto page :
++       {OEP::NTP, OEP::OTHER, OEP::NTP_REALBOX, OEP::ANDROID_HUB}) {
++    TemplateURLRef::SearchTermsArgs args(u"X");
++    args.page_classification = page;
++    const GURL result(
++        url.url_ref().ReplaceSearchTerms(args, search_terms_data_));
++    EXPECT_EQ("http://foo/?q=X&source=custom&lang=en", result.spec()) << page;
++  }
+ }
+ 
+ TEST_F(TemplateURLTest, URLRefTestSearchTermsUsingTermsData) {
+--

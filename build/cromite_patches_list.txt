@@ -334,3 +334,6 @@ Enable-extension-in-incognito.patch
 # M159 desktop build dependencies
 M159-remove-disabled-browser-AI-dependencies.patch
 M159-remove-unused-updater-and-domain-reliability-dependencies.patch
+
+# Search URL privacy
+ungoogled-chromium-Omit-search-navigation-source.patch

@@ -1,6 +1,6 @@
 # Building Cromite for Windows x64
 
-This branch targets Chromium `159.0.8154.59` on Windows x64. All 303 Windows-relevant patches have been checked and applied in order against the pinned sources. Compiling and launching the Windows executable still require a native test.
+This branch targets Chromium `159.0.8154.59` on Windows x64 and includes the optional search navigation source patch. All 304 Windows-relevant patches have been checked and applied in order against the pinned sources. Compiling and launching the Windows executable still require a native test.
 
 ## Install the toolchain
 
@@ -27,7 +27,7 @@ set "GIT_CONFIG_VALUE_0=false"
 set "GIT_CONFIG_KEY_1=core.longpaths"
 set "GIT_CONFIG_VALUE_1=true"
 git clone https://chromium.googlesource.com/chromium/tools/depot_tools.git
-git clone --single-branch --branch windows-159.0.8154.59 https://github.com/iGom/cromite.git
+git clone --single-branch --branch windows-159.0.8154.59-ungoogled-search-source https://github.com/iGom/cromite.git
 set "PATH=C:\src\depot_tools;%PATH%"
 set "DEPOT_TOOLS_WIN_TOOLCHAIN=0"
 if exist "%ProgramFiles(x86)%\Microsoft Visual Studio\18\BuildTools\VC\Auxiliary\Build\vcvarsall.bat" set "vs2026_install=%ProgramFiles(x86)%\Microsoft Visual Studio\18\BuildTools"
@@ -46,9 +46,9 @@ The revision is the commit for the Chromium tag. The PGO setting fetches the pro
 For an existing single-branch Cromite clone tracking the previous release, add the new branch to its fetch list once:
 
 ```bat
-git -C C:\src\cromite remote set-branches --add origin windows-159.0.8154.59
+git -C C:\src\cromite remote set-branches --add origin windows-159.0.8154.59-ungoogled-search-source
 git -C C:\src\cromite fetch origin
-git -C C:\src\cromite switch windows-159.0.8154.59
+git -C C:\src\cromite switch windows-159.0.8154.59-ungoogled-search-source
 ```
 
 From a clean Chromium checkout, use the pinned `gclient sync` above. To keep a previously patched checkout and its local edits, run the Chromium source setup in a separate directory (for example, `C:\src\chromium-15959`) and use its `src` for the remaining commands. The patch helper expects the original files. Subsequent Cromite updates on this branch use `git -C C:\src\cromite pull --ff-only`.
@@ -75,3 +75,9 @@ call gn gen out\Cromite && call autoninja -C out\Cromite chrome
 ```
 
 A successful build produces `out\Cromite\chrome.exe` with its DLLs, resources and locales alongside it. To read the executable's version in PowerShell, run `(Get-Item .\out\Cromite\chrome.exe).VersionInfo.ProductVersion`.
+
+The focused search URL test is part of `components_unittests`. To run it on this branch after generating the build directory:
+
+```bat
+call autoninja -C out\Cromite components_unittests && out\Cromite\components_unittests.exe --gtest_filter=TemplateURLTest.URLRefTestSearchSource
+```
