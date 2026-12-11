@@ -330,3 +330,7 @@ Eyeo-Adblock-for-Cromite.patch
 # extension patches
 Experimental-support-for-extensions-on-Android.patch
 Enable-extension-in-incognito.patch
+
+# M159 desktop build dependencies
+M159-remove-disabled-browser-AI-dependencies.patch
+M159-remove-unused-updater-and-domain-reliability-dependencies.patch

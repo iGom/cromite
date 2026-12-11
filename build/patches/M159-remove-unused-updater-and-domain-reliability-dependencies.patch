@@ -1,0 +1,91 @@
+Subject: Drop references to disabled Google and domain reliability targets
+
+Use the existing command-unavailable path for system-level component
+installation without Google Update. Remove test dependencies on the excluded
+Google domain reliability configurations.
+
+License: GPL-3.0-only
+---
+ chrome/browser/BUILD.gn                                           | 1 -
+ chrome/browser/component_updater/BUILD.gn                         | 2 --
+ chrome/browser/component_updater/install_product_component_win.cc | 6 +++---
+ components/domain_reliability/BUILD.gn                            | 2 --
+ 4 files changed, 3 insertions(+), 8 deletions(-)
+
+diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
+index fedd4e642b57b07aa4ccbf93d96aa486b9b249e2..08b5755dc2ed93982c0c5cb8358e05d8afa399d1 100644
+--- a/chrome/browser/BUILD.gn
++++ b/chrome/browser/BUILD.gn
+@@ -2416,7 +2416,6 @@ source_set("browser") {
+     "//chrome/browser/glic/browser_ui/activity_list_bubble:controller_impl",
+     "//chrome/browser/glic/suggestions",
+     "//chrome/browser/glic/suggestions:impl",
+-    "//chrome/browser/google",
+     "//chrome/browser/headless",
+     "//chrome/browser/heavy_ad_intervention",
+     "//chrome/browser/hid",
+diff --git a/chrome/browser/component_updater/BUILD.gn b/chrome/browser/component_updater/BUILD.gn
+index 61f5c522d8d453961273fb9b5e8ec3225045aadc..e7795ae641091534a94c1cb4f59dfb1b38dbc6f7 100644
+--- a/chrome/browser/component_updater/BUILD.gn
++++ b/chrome/browser/component_updater/BUILD.gn
+@@ -281,7 +281,6 @@ source_set("impl") {
+     deps += [
+       "//chrome/browser/child_module",
+       "//chrome/browser/enterprise",
+-      "//chrome/browser/google",
+       "//chrome/elevation_service:public_headers",
+       "//chrome/installer/util:with_no_strings",
+       "//chrome/updater/app/server/win:updater_legacy_idl",
+@@ -415,7 +414,6 @@ source_set("unit_tests") {
+     deps += [
+       "//chrome/browser/child_module",
+       "//chrome/browser/enterprise",
+-      "//chrome/browser/google",
+       "//chrome/install_static/test:test_support",
+       "//chrome/installer/util:with_no_strings",
+       "//chrome/updater/app/server/win:updater_legacy_idl",
+diff --git a/chrome/browser/component_updater/install_product_component_win.cc b/chrome/browser/component_updater/install_product_component_win.cc
+index 242ec9ab2b664a3a8701b4dcc0d10f01fb8af59a..b7e8277f9c16842b4ae173982a6e92df303bb12f 100644
+--- a/chrome/browser/component_updater/install_product_component_win.cc
++++ b/chrome/browser/component_updater/install_product_component_win.cc
+@@ -25,7 +25,6 @@
+ #include "base/trace_event/trace_event.h"
+ #include "base/win/scoped_variant.h"
+ #include "chrome/browser/child_module/child_module_paths.h"
+-#include "chrome/browser/google/google_update_app_command.h"
+ #include "chrome/install_static/install_util.h"
+ #include "chrome/installer/util/helper.h"
+ #include "chrome/installer/util/install_util.h"
+@@ -40,8 +39,9 @@ class ScopedAllowWaitForProductComponentInstallExit
+ 
+ base::expected<Microsoft::WRL::ComPtr<IAppCommandWeb>, HRESULT>
+ ProductComponentInstallerDelegate::GetAppCommand(
+-    const std::wstring& command_name) {
+-  return GetUpdaterAppCommand(command_name);
++    const std::wstring& /*command_name*/) {
++  // Cromite does not use Google Update to install system-level components.
++  return base::unexpected(E_NOTIMPL);
+ }
+ 
+ base::Process ProductComponentInstallerDelegate::LaunchProcess(
+diff --git a/components/domain_reliability/BUILD.gn b/components/domain_reliability/BUILD.gn
+index 2a08b548e3653cda0eaae9f3be379c287ec225f9..9195a189ed545651cbe85b1acd5f0d005714b6aa 100644
+--- a/components/domain_reliability/BUILD.gn
++++ b/components/domain_reliability/BUILD.gn
+@@ -86,7 +86,6 @@ source_set("unit_tests") {
+     "config_unittest.cc",
+     "context_unittest.cc",
+     "dispatcher_unittest.cc",
+-    "google_configs_unittest.cc",
+     "monitor_unittest.cc",
+     "scheduler_unittest.cc",
+     "test_util.cc",
+@@ -96,7 +95,6 @@ source_set("unit_tests") {
+   ]
+ 
+   deps = [
+-    ":bake_in_configs",
+     ":domain_reliability",
+     "//base",
+     "//base/test:test_support",
+--

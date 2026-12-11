@@ -1,0 +1,468 @@
+Subject: Remove dependencies on disabled browser AI services
+
+Cromite disables model execution. Remove unconditional GN dependencies and
+the component registration. Keep experimental extension calls denied before
+dispatch and build AI tests only when the corresponding service exists.
+
+License: GPL-3.0-only
+---
+ chrome/browser/BUILD.gn                            |   3 -
+ chrome/browser/chrome_content_browser_client.cc    |   1 -
+ chrome/browser/component_updater/BUILD.gn          |   5 -
+ chrome/browser/component_updater/registration.cc   |   3 -
+ chrome/browser/extensions/api/BUILD.gn             |   1 -
+ .../extensions/api/experimental_actor/BUILD.gn     |   1 -
+ .../experimental_actor/experimental_actor_api.cc   |   1 -
+ .../extensions/api/experimental_ai_data/BUILD.gn   |   1 -
+ .../experimental_ai_data_api.cc                    | 105 +--------------------
+ .../experimental_ai_data_api.h                     |   8 +-
+ chrome/browser/profiles/BUILD.gn                   |   1 -
+ .../chrome_browser_main_extra_parts_profiles.cc    |   2 -
+ chrome/browser/ui/BUILD.gn                         |   1 -
+ chrome/browser/ui/browser.cc                       |   2 -
+ chrome/test/BUILD.gn                               |  12 ++-
+ 15 files changed, 15 insertions(+), 132 deletions(-)
+
+diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
+index 0b8544605dda98afd32ddabccf8d1bace53f6b60..fedd4e642b57b07aa4ccbf93d96aa486b9b249e2 100644
+--- a/chrome/browser/BUILD.gn
++++ b/chrome/browser/BUILD.gn
+@@ -1115,7 +1115,6 @@ source_set("core") {
+     "//chrome/browser/accessibility/accessibility_prefs",
+     "//chrome/browser/actor",
+     "//chrome/browser/actor:impl",
+-    "//chrome/browser/ai",
+     "//chrome/browser/app_mode",
+     "//chrome/browser/autocomplete:aim_eligibility_service",
+     "//chrome/browser/back_forward_cache",
+@@ -2330,8 +2329,6 @@ source_set("browser") {
+     "//chrome/browser/actor",
+     "//chrome/browser/actor:impl",
+     "//chrome/browser/affiliations",
+-    "//chrome/browser/ai",
+-    "//chrome/browser/ai:impl",
+     "//chrome/browser/autocomplete",
+     "//chrome/browser/autocomplete:impl",
+     "//chrome/browser/autofill",
+diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/chrome_content_browser_client.cc
+index 8bd8f1770746eb50623859eaa267186d682e4129..cc9d5b16b14cf9c932b6a195ce146be0c9234e3e 100644
+--- a/chrome/browser/chrome_content_browser_client.cc
++++ b/chrome/browser/chrome_content_browser_client.cc
+@@ -64,7 +64,6 @@
+ #include "chrome/browser/accessibility/page_colors_controller.h"
+ #include "chrome/browser/actor/actor_commit_deferring_condition.h"
+ #include "chrome/browser/after_startup_task_utils.h"
+-#include "chrome/browser/ai/ai_manager.h"
+ #include "chrome/browser/app_mode/app_mode_utils.h"
+ #include "chrome/browser/back_forward_cache/back_forward_cache_util.h"
+ #include "chrome/browser/bad_message.h"
+diff --git a/chrome/browser/component_updater/BUILD.gn b/chrome/browser/component_updater/BUILD.gn
+index c0ab68c0b3bd7430b5a6c985de0c5c7cbc8b01af..61f5c522d8d453961273fb9b5e8ec3225045aadc 100644
+--- a/chrome/browser/component_updater/BUILD.gn
++++ b/chrome/browser/component_updater/BUILD.gn
+@@ -16,7 +16,6 @@ import("//ui/webui/webui_features.gni")
+ # Header-only target. Only .h files; no sources.
+ source_set("component_updater") {
+   public = [
+-    "ai_embeddings_component_installer.h",
+     "captcha_provider_component_installer.h",
+     "chrome_component_updater_configurator.h",
+     "chrome_origin_trials_component_installer.h",
+@@ -119,7 +118,6 @@ source_set("component_updater") {
+ # Implementation target. Only .cc/.mm files.
+ source_set("impl") {
+   sources = [
+-    "ai_embeddings_component_installer.cc",
+     "captcha_provider_component_installer.cc",
+     "chrome_component_updater_configurator.cc",
+     "chrome_origin_trials_component_installer.cc",
+@@ -152,7 +150,6 @@ source_set("impl") {
+     "//chrome/browser:global_features",
+     "//chrome/browser/accessibility",
+     "//chrome/browser/actor:impl",
+-    "//chrome/browser/ai",
+     "//chrome/browser/media",
+     "//chrome/browser/net",
+     "//chrome/browser/net:key_pinning_proto",
+@@ -333,7 +330,6 @@ source_set("unit_tests") {
+   testonly = true
+ 
+   sources = [
+-    "ai_embeddings_component_installer_unittest.cc",
+     "chrome_component_updater_configurator_unittest.cc",
+     "crl_set_component_installer_unittest.cc",
+     "indigo_component_installer_unittest.cc",
+@@ -351,7 +347,6 @@ source_set("unit_tests") {
+     ":impl",
+     "//base",
+     "//base/test:test_support",
+-    "//chrome/browser/ai",
+     "//chrome/browser/optimization_guide:optimization_guide_on_device_model_installer",
+     "//chrome/test:test_support",
+     "//chrome/test/base:testing_browser_process",
+diff --git a/chrome/browser/component_updater/registration.cc b/chrome/browser/component_updater/registration.cc
+index 7027032a74777855eed832c164ecc097668910e1..1d35b7a1a454e5fd11bfcb70190fac7780224c8d 100644
+--- a/chrome/browser/component_updater/registration.cc
++++ b/chrome/browser/component_updater/registration.cc
+@@ -15,7 +15,6 @@
+ #include "build/build_config.h"
+ #include "chrome/browser/browser_process.h"
+ #include "chrome/browser/buildflags.h"
+-#include "chrome/browser/component_updater/ai_embeddings_component_installer.h"
+ #include "chrome/browser/component_updater/captcha_provider_component_installer.h"
+ #include "chrome/browser/component_updater/chrome_origin_trials_component_installer.h"
+ #include "chrome/browser/component_updater/commerce_heuristics_component_installer.h"
+@@ -247,8 +246,6 @@ void RegisterComponentsForUpdate() {
+ 
+   base::FilePath path;
+   if (base::PathService::Get(chrome::DIR_USER_DATA, &path)) {
+-    ManageAIEmbeddingsComponentRegistration(cus,
+-                                            g_browser_process->local_state());
+ #if BUILDFLAG(ENABLE_EXTENSIONS_CORE)
+     ManageComponentExtensionRegistrations(cus);
+ #endif  // BUILDFLAG(ENABLE_EXTENSIONS_CORE)
+diff --git a/chrome/browser/extensions/api/BUILD.gn b/chrome/browser/extensions/api/BUILD.gn
+index 52ff34b3d83dbf36533865bdfa70757e99cfc90d..77a413de4884c2202ed3d3eaec578f735a0dab62 100644
+--- a/chrome/browser/extensions/api/BUILD.gn
++++ b/chrome/browser/extensions/api/BUILD.gn
+@@ -182,7 +182,6 @@ function_registration("api_registration") {
+     "//components/policy/proto",
+ 
+     # Different APIs include headers from these targets.
+-    "//chrome/browser/ai",
+     "//chrome/common",
+     "//chrome/common:mojo_bindings",
+     "//components/autofill/core/common/mojom:mojo_types",
+diff --git a/chrome/browser/extensions/api/experimental_actor/BUILD.gn b/chrome/browser/extensions/api/experimental_actor/BUILD.gn
+index d0cd173e10e4b4c3e378bf9e1fca4c197ac19300..f6c6955d9241fd62b1a38ecc78612fcadade4e8e 100644
+--- a/chrome/browser/extensions/api/experimental_actor/BUILD.gn
++++ b/chrome/browser/extensions/api/experimental_actor/BUILD.gn
+@@ -17,7 +17,6 @@ source_set("experimental_actor") {
+   deps = [
+     "//base",
+     "//chrome/browser/actor",
+-    "//chrome/browser/ai",
+     "//chrome/browser/extensions",
+     "//components/actor/core:journal",
+     "//components/actor/core:task_id",
+diff --git a/chrome/browser/extensions/api/experimental_actor/experimental_actor_api.cc b/chrome/browser/extensions/api/experimental_actor/experimental_actor_api.cc
+index d16196893c713c532b2d9826baccee4669c201df..fdc0d9e731affed2b0fe5298e4f80266c33e63f0 100644
+--- a/chrome/browser/extensions/api/experimental_actor/experimental_actor_api.cc
++++ b/chrome/browser/extensions/api/experimental_actor/experimental_actor_api.cc
+@@ -22,7 +22,6 @@
+ #include "chrome/browser/actor/actor_task_metadata.h"
+ #include "chrome/browser/actor/enterprise_policy_checker.h"
+ #include "chrome/browser/actor/tools/tab_management_tool_request.h"
+-#include "chrome/browser/ai/ai_data_keyed_service.h"
+ #include "chrome/browser/extensions/chrome_extension_function_details.h"
+ #include "chrome/browser/extensions/extension_tab_util.h"
+ #include "chrome/browser/profiles/profile.h"
+diff --git a/chrome/browser/extensions/api/experimental_ai_data/BUILD.gn b/chrome/browser/extensions/api/experimental_ai_data/BUILD.gn
+index 68a0a2cb06a695d7ab27ac998d062a7ca07f889d..76727fdb9948f00f8927e7d3297faf5ae35f9fd4 100644
+--- a/chrome/browser/extensions/api/experimental_ai_data/BUILD.gn
++++ b/chrome/browser/extensions/api/experimental_ai_data/BUILD.gn
+@@ -15,7 +15,6 @@ source_set("experimental_ai_data") {
+ 
+   public_deps = [
+     "//base",
+-    "//chrome/browser/ai",
+     "//chrome/common/extensions/api",
+     "//components/page_content_annotations/content",
+     "//content/public/common",
+diff --git a/chrome/browser/extensions/api/experimental_ai_data/experimental_ai_data_api.cc b/chrome/browser/extensions/api/experimental_ai_data/experimental_ai_data_api.cc
+index 07b3b4d7e6cf6545359980a208a8f6a1d3fdd077..6ce0c4683947de8a375038303ec727c6fd4f4e48 100644
+--- a/chrome/browser/extensions/api/experimental_ai_data/experimental_ai_data_api.cc
++++ b/chrome/browser/extensions/api/experimental_ai_data/experimental_ai_data_api.cc
+@@ -20,14 +20,11 @@
+ #include "base/task/bind_post_task.h"
+ #include "base/task/thread_pool.h"
+ #include "base/version_info/channel.h"
+-#include "chrome/browser/ai/ai_data_keyed_service.h"
+-#include "chrome/browser/ai/ai_data_keyed_service_factory.h"
+ #include "chrome/browser/extensions/extension_tab_util.h"
+ #include "chrome/browser/page_content_annotations/multi_source_page_context_fetcher.h"
+ #include "chrome/browser/tab_list/tab_list_interface.h"
+ #include "chrome/common/extensions/api/experimental_ai_data.h"
+ #include "components/optimization_guide/content/browser/page_content_proto_provider.h"
+-#include "components/optimization_guide/proto/features/model_prototyping.pb.h"
+ #include "components/page_content_annotations/content/page_context_fetcher.h"
+ #include "components/page_content_annotations/content/page_context_fetcher_options.h"
+ #include "components/tabs/public/tab_interface.h"
+@@ -53,7 +50,6 @@ constexpr char kApiAccessRestrictedError[] =
+ constexpr char kIncognitoNotSupportedError[] =
+     "Incognito profile not supported.";
+ constexpr char kInvalidTabError[] = "Invalid target tab passed in.";
+-constexpr char kInvalidSpecifierError[] = "Parsing ai data specifier failed.";
+ constexpr char kDataCollectionError[] =
+     "Data collection failed likely due to browser state change.";
+ constexpr char kPageChangedError[] = "Page changed during data collection.";
+@@ -160,22 +156,6 @@ bool IsBlockedByPolicy(const Extension& extension,
+   return blocked;
+ }
+ 
+-bool IsBlockedByPolicy(const Extension& extension,
+-                       const AiDataKeyedService::BrowserData& data) {
+-  const PermissionsData& permissions = *extension.permissions_data();
+-  if (permissions.IsPolicyBlockedHost(GURL(data.page_context().url()))) {
+-    return true;
+-  }
+-  for (const auto& tab : data.tabs()) {
+-    // Tabs may contain extracted text as well as their URL and title.
+-    if (tab.has_page_context() &&
+-        permissions.IsPolicyBlockedHost(GURL(tab.url()))) {
+-      return true;
+-    }
+-  }
+-  return false;
+-}
+-
+ }  // namespace
+ 
+ class ExperimentalAiDataApiFunction::CollectionPageGuard
+@@ -269,26 +249,6 @@ content::WebContents* ExperimentalAiDataApiFunction::GetTargetWebContents()
+   return collection_page_guards_.front()->GetWebContents();
+ }
+ 
+-void ExperimentalAiDataApiFunction::OnDataCollected(
+-    AiDataKeyedService::AiData browser_collected_data) {
+-  if (auto error = GetDataCollectionError()) {
+-    return Respond(Error(*error));
+-  }
+-  if (!browser_collected_data) {
+-    return Respond(Error(kDataCollectionError));
+-  }
+-  if (IsBlockedByPolicy(*extension(), *browser_collected_data)) {
+-    return Respond(Error(kPolicyBlockedHostError));
+-  }
+-  // Convert Proto to bytes to send over the API channel.
+-  const size_t size = browser_collected_data->ByteSizeLong();
+-  std::vector<uint8_t> data_buffer(size);
+-
+-  browser_collected_data->SerializeToArray(&data_buffer[0], size);
+-  Respond(ArgumentList(api::experimental_ai_data::GetAiData::Results::Create(
+-      std::move(data_buffer))));
+-}
+-
+ ExperimentalAiDataGetAiDataFunction::ExperimentalAiDataGetAiDataFunction() =
+     default;
+ 
+@@ -296,30 +256,7 @@ ExperimentalAiDataGetAiDataFunction::~ExperimentalAiDataGetAiDataFunction() =
+     default;
+ 
+ ExtensionFunction::ResponseAction ExperimentalAiDataGetAiDataFunction::Run() {
+-  auto params = api::experimental_ai_data::GetAiData::Params::Create(args());
+-  EXTENSION_FUNCTION_VALIDATE(params);
+-  content::WebContents* web_contents = GetTabById(params->tab_id);
+-  if (!web_contents) {
+-    return RespondNow(Error(kInvalidTabError));
+-  }
+-
+-  auto* ai_data_service =
+-      AiDataKeyedServiceFactory::GetAiDataKeyedService(browser_context());
+-  CHECK(ai_data_service, base::NotFatalUntil::M161);
+-
+-  // Pass the same limit to the guard and service so they cover the same pages.
+-  constexpr int kMaxTabsForTextCollection = 10;
+-  if (auto error =
+-          StartDataCollection(web_contents, kMaxTabsForTextCollection)) {
+-    return RespondNow(Error(*error));
+-  }
+-
+-  ai_data_service->GetAiData(
+-      params->dom_node_id, web_contents, params->user_input,
+-      base::BindOnce(&ExperimentalAiDataGetAiDataFunction::OnDataCollected,
+-                     this),
+-      kMaxTabsForTextCollection);
+-  return RespondLater();
++  return RespondNow(Error(kApiAccessRestrictedError));
+ }
+ 
+ ExperimentalAiDataGetAiDataWithSpecifierFunction::
+@@ -330,45 +267,7 @@ ExperimentalAiDataGetAiDataWithSpecifierFunction::
+ 
+ ExtensionFunction::ResponseAction
+ ExperimentalAiDataGetAiDataWithSpecifierFunction::Run() {
+-  auto params =
+-      api::experimental_ai_data::GetAiDataWithSpecifier::Params::Create(args());
+-  EXTENSION_FUNCTION_VALIDATE(params);
+-  content::WebContents* web_contents = GetTabById(params->tab_id);
+-  if (!web_contents) {
+-    return RespondNow(Error(kInvalidTabError));
+-  }
+-
+-  auto* ai_data_service =
+-      AiDataKeyedServiceFactory::GetAiDataKeyedService(browser_context());
+-  CHECK(ai_data_service, base::NotFatalUntil::M161);
+-
+-  // De-serailizing protos is safe per
+-  // https://chromium.googlesource.com/chromium/src/+/HEAD/docs/security/rule-of-2.md
+-  optimization_guide::proto::ModelPrototypingCollectionSpecifier specifier;
+-  if (!specifier.ParseFromArray(params->ai_data_specifier.data(),
+-                                params->ai_data_specifier.size())) {
+-    return RespondNow(Error(kInvalidSpecifierError));
+-  }
+-
+-  const auto& tab_specifier = specifier.browser_data_collection_specifier()
+-                                  .tabs_context_specifier()
+-                                  .general_tab_specifier();
+-  // The service reads background tab content only when inner text is requested.
+-  const int max_tabs_for_text_collection =
+-      tab_specifier.page_context_specifier().inner_text()
+-          ? tab_specifier.tab_limit()
+-          : 0;
+-  if (auto error =
+-          StartDataCollection(web_contents, max_tabs_for_text_collection)) {
+-    return RespondNow(Error(*error));
+-  }
+-
+-  ai_data_service->GetAiDataWithSpecifier(
+-      web_contents, specifier,
+-      base::BindOnce(
+-          &ExperimentalAiDataGetAiDataWithSpecifierFunction::OnDataCollected,
+-          this));
+-  return RespondLater();
++  return RespondNow(Error(kApiAccessRestrictedError));
+ }
+ 
+ ExperimentalAiDataGetApcSnapshotFunction::
+diff --git a/chrome/browser/extensions/api/experimental_ai_data/experimental_ai_data_api.h b/chrome/browser/extensions/api/experimental_ai_data/experimental_ai_data_api.h
+index 19654247c9cabf6ce7974193af358db1abce9b23..a92d4665e9e9d2f14a849e14d1c9b05f31284e28 100644
+--- a/chrome/browser/extensions/api/experimental_ai_data/experimental_ai_data_api.h
++++ b/chrome/browser/extensions/api/experimental_ai_data/experimental_ai_data_api.h
+@@ -12,13 +12,16 @@
+ 
+ #include "base/types/expected.h"
+ #include "base/values.h"
+-#include "chrome/browser/ai/ai_data_keyed_service.h"
+ #include "chrome/common/extensions/api/experimental_ai_data.h"
+ #include "components/page_content_annotations/content/page_context_fetcher.h"
+ #include "extensions/browser/extension_function.h"
+ #include "extensions/browser/screenshot_access.h"
+ #include "third_party/blink/public/mojom/content_extraction/ai_page_content.mojom.h"
+ 
++namespace content {
++class WebContents;
++}  // namespace content
++
+ namespace extensions {
+ 
+ // Base class for all experimental AI data functions.
+@@ -43,9 +46,6 @@ class ExperimentalAiDataApiFunction : public ExtensionFunction {
+   std::optional<std::string> GetDataCollectionError() const;
+   content::WebContents* GetTargetWebContents() const;
+ 
+-  // Called when data collection is complete to return a result to the
+-  // extension.
+-  void OnDataCollected(AiDataKeyedService::AiData browser_collected_data);
+   bool PreRunValidation(std::string* error) override;
+ 
+   // Resolves the target tab in the caller's regular profile. Virtual so unit
+diff --git a/chrome/browser/profiles/BUILD.gn b/chrome/browser/profiles/BUILD.gn
+index b4772ce12a6c497b10261e36b5e732f31e2ca5ca..e8fa80ab027bef922551cf661885cf674b26f3c1 100644
+--- a/chrome/browser/profiles/BUILD.gn
++++ b/chrome/browser/profiles/BUILD.gn
+@@ -756,7 +756,6 @@ source_set("profiles_extra_parts_impl") {
+     "//chrome/browser/accessibility",
+     "//chrome/browser/account_settings",
+     "//chrome/browser/affiliations",
+-    "//chrome/browser/ai",
+     "//chrome/browser/autocomplete",
+     "//chrome/browser/autocomplete:aim_eligibility_service",
+     "//chrome/browser/autofill",
+diff --git a/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc b/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc
+index 7b63081ed70b69949bccc11300e515ee22f4ad77..87867e4ce0109dfa30a2795f86487f62fa65bcdc 100644
+--- a/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc
++++ b/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc
+@@ -20,7 +20,6 @@
+ #include "chrome/browser/account_settings/account_setting_service_factory.h"
+ #include "chrome/browser/actor/actor_keyed_service_factory.h"
+ #include "chrome/browser/affiliations/affiliation_service_factory.h"
+-#include "chrome/browser/ai/ai_data_keyed_service_factory.h"
+ #include "chrome/browser/autocomplete/aim_eligibility_service_factory.h"
+ #include "chrome/browser/autocomplete/autocomplete_classifier_factory.h"
+ #include "chrome/browser/autocomplete/autocomplete_scoring_model_service_factory.h"
+@@ -770,7 +769,6 @@ void ChromeBrowserMainExtraPartsProfiles::
+   AffiliationServiceFactory::GetInstance();
+   actor_login::ActorLoginPermissionCleaningServiceFactory::GetInstance();
+   actor_login::ActorLoginPermissionServiceFactory::GetInstance();
+-  // AiDataKeyedServiceFactory::GetInstance();
+   AiModeButtonServiceFactory::GetInstance();
+   AimEligibilityServiceFactory::GetInstance();
+ #if BUILDFLAG(IS_ANDROID)
+diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
+index 6346c1611836c0b1f7b1db195f7ed56b0d700b89..b1731f23f328abdef6cdddcd0bcfcb282824a896 100644
+--- a/chrome/browser/ui/BUILD.gn
++++ b/chrome/browser/ui/BUILD.gn
+@@ -1375,7 +1375,6 @@ if (!is_android) {
+       "//chrome/browser:browser_process",
+       "//chrome/browser:buildflags",
+       "//chrome/browser:defaults",
+-      "//chrome/browser/ai",
+       "//chrome/browser/bookmarks",
+       "//chrome/browser/custom_handlers",
+       "//chrome/browser/devtools",
+diff --git a/chrome/browser/ui/browser.cc b/chrome/browser/ui/browser.cc
+index e3026ddbf5698cd7a36d96ec09e46b0549ebcf1a..9b4b84a58fb842242b272065cda95538caecb4d4 100644
+--- a/chrome/browser/ui/browser.cc
++++ b/chrome/browser/ui/browser.cc
+@@ -35,8 +35,6 @@
+ #include "base/time/time.h"
+ #include "base/trace_event/trace_event.h"
+ #include "build/build_config.h"
+-#include "chrome/browser/ai/ai_data_keyed_service.h"          // nogncheck
+-#include "chrome/browser/ai/ai_data_keyed_service_factory.h"  // nogncheck
+ #include "chrome/browser/bookmarks/bookmark_model_factory.h"
+ #include "chrome/browser/browser_process.h"
+ #include "chrome/browser/buildflags.h"
+diff --git a/chrome/test/BUILD.gn b/chrome/test/BUILD.gn
+index a37a5c52a79b9a58aea5a2743da7d0869e4bcb91..f6403e03aa5ad6a68921e0becd3f06f641c1a79f 100644
+--- a/chrome/test/BUILD.gn
++++ b/chrome/test/BUILD.gn
+@@ -1227,7 +1227,6 @@ if (!is_android) {
+       "//chrome/browser/accessibility/phrase_segmentation:browser_tests",
+       "//chrome/browser/actor:browser_tests",
+       "//chrome/browser/actor/ui:browser_tests",
+-      "//chrome/browser/ai:browser_tests",
+       "//chrome/browser/autocomplete:browser_tests",
+       "//chrome/browser/autofill:browser_tests",
+       "//chrome/browser/back_forward_cache:browser_tests",
+@@ -1500,6 +1499,10 @@ if (!is_android) {
+       "//components/record_replay/content/renderer:browser_tests",
+     ]
+ 
++    if (build_with_model_execution) {
++      deps += [ "//chrome/browser/ai:browser_tests" ]
++    }
++
+     # Runtime dependencies
+     data_deps = [
+       "//chrome:browser_tests_pak",
+@@ -2685,7 +2688,7 @@ test("unit_tests") {
+ 
+   # CfT bypasses On Device model installation throttling breaking most of the
+   # tests below. See https://crbug.com/514435730.
+-  if (!is_chrome_for_testing) {
++  if (build_with_model_execution && !is_chrome_for_testing) {
+     deps += [ "//chrome/browser/ai:unit_tests" ]
+   }
+ 
+@@ -3777,7 +3780,6 @@ if (!is_android && !is_chromeos_device) {
+ 
+     deps = [
+       "//chrome/browser/actor/ui:interactive_ui_tests",
+-      "//chrome/browser/ai:interactive_ui_tests",
+       "//chrome/browser/autofill:interactive_ui_tests",
+       "//chrome/browser/contextual_tasks:interactive_ui_tests",
+       "//chrome/browser/devtools:interactive_ui_tests",
+@@ -3873,6 +3875,10 @@ if (!is_android && !is_chromeos_device) {
+       "//ui/events:events_interactive_ui_tests",
+     ]
+ 
++    if (build_with_model_execution) {
++      deps += [ "//chrome/browser/ai:interactive_ui_tests" ]
++    }
++
+     if (!is_chrome_for_testing) {
+       deps += [ "//chrome/browser/search_engine_choice:interactive_ui_tests" ]
+     }
+--

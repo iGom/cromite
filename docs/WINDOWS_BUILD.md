@@ -1,6 +1,6 @@
 # Building Cromite for Windows x64
 
-This branch targets Chromium `159.0.8154.59` on Windows x64. All 301 Windows-relevant patches have been checked and applied in order against the pinned sources. Compiling and launching the Windows executable still require a native test.
+This branch targets Chromium `159.0.8154.59` on Windows x64. All 303 Windows-relevant patches have been checked and applied in order against the pinned sources. Compiling and launching the Windows executable still require a native test.
 
 ## Install the toolchain
 
@@ -43,7 +43,15 @@ The revision is the commit for the Chromium tag. The PGO setting fetches the pro
 
 ## Check and apply the series
 
-If the pinned Chromium checkout already exists, update the Cromite branch with `git -C C:\src\cromite pull --ff-only` and use the toolchain environment above in the current command prompt. The patch helper expects the original Chromium files.
+For an existing single-branch Cromite clone tracking the previous release, add the new branch to its fetch list once:
+
+```bat
+git -C C:\src\cromite remote set-branches --add origin windows-159.0.8154.59
+git -C C:\src\cromite fetch origin
+git -C C:\src\cromite switch windows-159.0.8154.59
+```
+
+From a clean Chromium checkout, use the pinned `gclient sync` above. To keep a previously patched checkout and its local edits, run the Chromium source setup in a separate directory (for example, `C:\src\chromium-15959`) and use its `src` for the remaining commands. The patch helper expects the original files. Subsequent Cromite updates on this branch use `git -C C:\src\cromite pull --ff-only`.
 
 ```bat
 cd /d C:\src\chromium\src
